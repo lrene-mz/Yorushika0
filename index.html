@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>群友新年寄语</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* 祝福卡片：跨端适配+随机位置 */
+        .note {
+            position: fixed;
+            padding: 18px 22px;
+            background: #ffccd5;
+            border-radius: 10px;
+            font-family: "楷体", serif;
+            font-size: 16px;
+            line-height: 1.4;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            cursor: move;
+            user-select: none;
+            width: 80%;
+            max-width: 400px;
+            min-height: 90px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            transition: all 0.3s ease;
+            z-index: 10;
+            opacity: 0;
+            left: unset;
+            top: unset;
+            transform: scale(0.8);
+        }
+
+        @media (min-width: 768px) {
+            .note {
+                width: 300px;
+                font-size: 18px;
+            }
+        }
+
+        .note .sender {
+            font-size: 14px;
+            color: #555;
+            margin-top: 8px;
+            font-weight: bold;
+        }
+
+        body {
+            background-color: #f0f7ff;
+            min-height: 100vh;
+            overflow: hidden;
+            background-image: radial-gradient(circle at 50% 50%, rgba(255,183,197,0.1) 0%, rgba(183,222,255,0.1) 100%);
+        }
+
+        audio {
+            display: none;
+        }
+
+        /* 弹窗：修复关闭逻辑 */
+        .confirm-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            visibility: visible;
+            opacity: 1;
+        }
+
+        .confirm-modal.hidden {
+            visibility: hidden;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.3s ease;
+        }
+
+        .modal-content {
+            background-color: white;
+            padding: 30px 25px;
+            border-radius: 14px;
+            text-align: center;
+            width: 80%;
+            max-width: 400px;
+            border: 2px solid #ff6b8b;
+        }
+
+        @media (min-width: 768px) {
+            .modal-content {
+                padding: 40px 35px;
+                max-width: 450px;
+            }
+        }
+
+        .modal-title {
+            font-size: 22px;
+            margin-bottom: 15px;
+            color: #333;
+            font-family: "楷体", serif;
+        }
+
+        .modal-desc {
+            font-size: 16px;
+            color: #666;
+            margin-bottom: 25px;
+            font-family: "楷体", serif;
+        }
+
+        .confirm-btn {
+            padding: 12px 30px;
+            background-color: #ff6b8b;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: "楷体", serif;
+            width: 100%;
+        }
+
+        .confirm-btn:active {
+            transform: scale(0.96);
+        }
+
+        @media (min-width: 768px) {
+            .confirm-btn:hover {
+                background-color: #ff4d7d;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<audio id="bgMusic" src="/Yorushika0/22.mp3" loop></audio>
+
+<div class="confirm-modal" id="confirmModal">
+    <div class="modal-content">
+        <div class="modal-title">✨ 群友的新年寄语 ✨</div>
+        <div class="modal-desc">点击开启，查看所有人的祝福</div>
+        <button class="confirm-btn" id="confirmBtn">开启祝福</button>
+    </div>
+</div>
+
+<script>
+const userMessages = [
+    { name: "安诺", text: "新的一年也要继续听夜鹿喵！" },
+    { name: "鸣筝", text: "一切终将过去" },
+    { name: "蘑菇", text: "重回人生主线任务" },
+    { name: "大王", text: "新的一年也要继续艹翻群友" },
+    { name: "TsuyuriHaru", text: "也很爱你们喵 大家都能身体健康发大财——！" },
+    { name: "路人甲", text: "Good Good Study,Day Day up!" },
+    { name: "气泡水", text: "春天的泥棒偷走了旧岁，但偷不走对群u们的思念。即使这一年的话语还说不够，就让它们化作新年的第一缕风。愿各位在繁花落尽前，等来属于自己的春天" },
+    { name: "安诺", text: "我们每个人都是这颗星球的子孙" },
+    { name: "蘑菇", text: "新的一年，祝大家增加1cm，寿命上限+10年" },
+    { name: "佐佑", text: "上达位高权重，愿谋为国为民之事。下能安居乐业，不忧柴米油盐之琐。祝新的一年各位群友前途似锦，事事如意。" },
+    { name: "盐汽水", text: "事事如意！" },
+    { name: "×天天大王", text: "辞旧迎新" },
+    { name: "友汐", text: "过年想喝花青绿的来找我" },
+    { name: "lele", text: "群友们是我永远听不厌的夏曲" },
+    { name: "思想犯z", text: "新年愿大家的旅途一路有快乐的音符相伴" },
+    { name: "我不是蓝猫", text: "只想和大家一起活下去" },
+    { name: "行走", text: "头也不回，共同向前" },
+    { name: "安诺", text: "羊姐天天开心😘" },
+    { name: "唧唧", text: "没有哈哈哈哈哈哈" },
+    { name: "萝卜萝卜", text: "都会好起来的" },
+    { name: "杨哀", text: "万事如意 平平安安" },
+    { name: "右耳", text: "祝大家健康发财快乐，能找到自己的热爱，变成更有趣的人" },
+    { name: "三月、盛装游行", text: "永远沉溺于夏日（招魂，拿不拿你快回来吧！）" },
+    { name: "小雨", text: "祝大家发大财" },
+    { name: "Zright", text: "身体健康 一帆风顺" },
+    { name: "Norain", text: "新的一年发大财" },
+    { name: "嘘月", text: "祝大家暴富暴富暴富暴富暴富暴富暴富暴富暴富暴富暴富暴富暴富暴富暴富暴富暴富暴富暴富暴富暴富暴富暴富暴富" },
+    { name: "白天也要睡觉觉", text: "新的一年依旧爱你们" },
+    { name: "suis的鹦鹉螺", text: "祝大家抽票全中捏" },
+    { name: "憂二郎", text: "期待新一年的夏" },
+    { name: "cjy", text: "祝大家新年快乐" },
+    { name: "冰邦太上皇", text: "今年找到elma啦😋，鸣筝宝宝我爱你" },
+    { name: "𪁟.", text: "新しいの一年は頑張り!" },
+    { name: "怀月", text: "遇事不决睡大觉先" },
+    { name: "祈", text: "よく食べて よく眠って よく遊んで よく学んで よく喋って よく喧嘩して ごく普通な毎日を" },
+    { name: "Walknfield", text: "再次追逐夏天" },
+    { name: "玛利鼠", text: "太陽に焼かれて踊りましょう 雨に打たれ歌いましょう" },
+    { name: "YuMe", text: "什么居然新年了吗，祝大家年年有今日，岁岁有今朝，新年快乐" },
+    { name: "深夜躲在被子里🦌◂Ⓘ▸", text: "于是我继续选择了音乐" },
+    { name: "月见草", text: "让我化作狂风吧" },
+    { name: "Akane.", text: "天天开心，天天向上" },
+    { name: "Vvvvt", text: "新年大家一定要开心！开心最重要" },
+    { name: "雨和卡布奇诺", text: "祝各位可以去看八月的维斯比" },
+    { name: "Mistakk", text: "祝大家心想事成永远不死" },
+    { name: "仿真小浣熊", text: "那个越是了解便越是广阔的世界确实存在！万事胜意！" },
+    { name: "薰", text: "新的一年祝大家每周四都能吃上肯德基 早日找到自己的eimy和elma" },
+    { name: "晚枫", text: "新的一年 大家用比道别还快的速度抬起头来吧" },
+    { name: "舫", text: "希望大家在新的一年都能找到属于自己的elma" },
+    { name: "林", text: "明年，夏天也会如约而至" },
+    { name: "唧唧", text: "愿我们向着远方 云端的远方 那片海所在的地方！" },
+    { name: "示酒", text: "愿得长如此，年年物候新◂Ⓘ▸" },
+    { name: "电驴大王", text: "無眠的新年夜只為你！" },
+    { name: "盒子只想摸鱼", text: "祝大家都能把人生活成一场永不结束的盛夏！" },
+    { name: "幻化成风", text: "新的一年祝大家每一个明天都如春日暖阳般温暖惬意，遇到属于自己的eimyのelma" },
+    { name: "失踪了就是在打第五", text: "让又三郎刮起的风，吹走各位旧年的霉运" },
+    { name: "usotsuki", text: "祝大家的人生明媚如月辉" },
+    { name: "白鈦鈷", text: "希望高考可以上岸！(◦˙▽˙◦)" },
+    { name: "神奈", text: "祝高考大捷" },
+    { name: "残月", text: "新的一年也要夜未眠" },
+    { name: "花谱", text: "能吃的时候就多吃点" },
+    { name: "柚子", text: "新的一年就算要当牛马也要当最会摸鱼的那个！祈求老天赐我银时的糖分守恒体质——吃再多甜食都不会胖，再穷的月底都能从壁橱里翻出JUMP载！" },
+    { name: "sunine九日", text: "我自缄口不言，静待君归来" },
+    { name: "Moze悦翎", text: "以更好的姿态活下去吧！" },
+    { name: "昫昇海獭恰", text: "愿精神状态永远美丽！" },
+    { name: "サターン", text: "新的一年依旧竭尽全力歌唱吧 大笑吧 ，愿我们的故事明年依旧是未完待续！" }
+];
+
+const colors = [
+    '#ffccd5', '#ffc2e2', '#ffd6a5', '#fdffb6',
+    '#caffbf', '#9bf6ff', '#bdb2ff', '#ffc6ff', '#f1f5f9'
+];
+
+// 全局变量：记录当前卡片层级，确保后生成的在顶层
+let currentZIndex = 10;
+
+// 确保DOM加载完成
+document.addEventListener('DOMContentLoaded', function() {
+    const confirmModal = document.getElementById('confirmModal');
+    const confirmBtn = document.getElementById('confirmBtn');
+
+    // 修复弹窗关闭逻辑
+    confirmBtn.addEventListener('click', () => {
+        confirmModal.classList.add('hidden');
+        // 音乐播放兼容
+        document.getElementById('bgMusic').play().catch(err => {
+            console.log('音乐播放需要用户交互，已忽略:', err);
+        });
+        // 启动卡片生成（先播一轮全部，然后循环随机生成）
+        generateNotes();
+        // 第一轮播完后，循环随机生成卡片
+        setTimeout(() => {
+            setInterval(() => {
+                const randomMsg = userMessages[Math.floor(Math.random() * userMessages.length)];
+                createNote(randomMsg);
+            }, 2500); // 循环生成间隔：2.5秒生成一张
+        }, userMessages.length * 500); // 等第一轮全部播完再开始循环
+    });
+});
+
+// 创建随机位置的卡片（后生成的自动置顶）
+function createNote(msg) {
+    const note = document.createElement('div');
+    note.className = 'note';
+    
+    // 关键：后生成的卡片层级+1，确保在最上层
+    currentZIndex++;
+    note.style.zIndex = currentZIndex;
+    
+    // 随机背景色
+    note.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+    // 随机位置（避免超出屏幕）
+    const screenWidth = window.innerWidth;
+    const screenHeight = window.innerHeight;
+    const noteWidth = window.innerWidth < 768 ? (screenWidth * 0.8) : 300;
+    const noteHeight = 90 + Math.random() * 60; // 随机高度
+    
+    // 计算随机坐标（保证卡片完全在屏幕内）
+    const randomLeft = Math.random() * (screenWidth - noteWidth - 40) + 20;
+    const randomTop = Math.random() * (screenHeight - noteHeight - 40) + 20;
+    
+    note.style.left = randomLeft + 'px';
+    note.style.top = randomTop + 'px';
+    note.innerHTML = msg.text + '<span class="sender">—— ' + msg.name + '</span>';
+    document.body.appendChild(note);
+
+    // 渐入动画
+    setTimeout(() => {
+        note.style.transform = 'scale(1)';
+        note.style.opacity = '1';
+    }, 50);
+
+    // 触摸/鼠标拖动兼容（拖动时临时置顶）
+    let drag = false, x, y, originalZIndex;
+    // 手机触摸
+    note.ontouchstart = e => {
+        drag = true;
+        // 记录原始层级，拖动时临时置顶
+        originalZIndex = note.style.zIndex;
+        note.style.zIndex = currentZIndex + 10;
+        x = e.touches[0].clientX - note.getBoundingClientRect().left;
+        y = e.touches[0].clientY - note.getBoundingClientRect().top;
+        note.style.transform = 'scale(1.03)';
+        e.preventDefault();
+    };
+    document.ontouchmove = e => {
+        if (!drag) return;
+        note.style.left = e.touches[0].clientX - x + 'px';
+        note.style.top = e.touches[0].clientY - y + 'px';
+        e.preventDefault();
+    };
+    document.ontouchend = () => {
+        if (!drag) return;
+        drag = false;
+        // 恢复原始层级
+        note.style.zIndex = originalZIndex;
+        note.style.transform = 'scale(1)';
+    };
+
+    // 电脑鼠标
+    note.onmousedown = e => {
+        drag = true;
+        originalZIndex = note.style.zIndex;
+        note.style.zIndex = currentZIndex + 10;
+        x = e.clientX - note.getBoundingClientRect().left;
+        y = e.clientY - note.getBoundingClientRect().top;
+        note.style.transform = 'scale(1.03)';
+        e.preventDefault();
+    };
+    document.onmousemove = e => {
+        if (!drag) return;
+        note.style.left = e.clientX - x + 'px';
+        note.style.top = e.clientY - y + 'px';
+        e.preventDefault();
+    };
+    document.onmouseup = () => {
+        if (!drag) return;
+        drag = false;
+        note.style.zIndex = originalZIndex;
+        note.style.transform = 'scale(1)';
+    };
+}
+
+// 生成卡片（放缓速度，500ms生成一张）
+function generateNotes() {
+    userMessages.forEach((item, i) => {
+        setTimeout(() => {
+            createNote(item);
+        }, i * 500); // 生成间隔：500ms/张，比之前慢2倍多
+    });
+}
+</script>
+</body>
+</html>
